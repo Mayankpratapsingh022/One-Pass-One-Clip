@@ -1,0 +1,4 @@
+.DS_Store
+# the paper is not published in this repo
+static/paper.pdf
+*.pdf

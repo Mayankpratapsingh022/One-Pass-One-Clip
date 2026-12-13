@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="description" content="One Pass, One Clip: a frozen language model writes a whole video clip in one forward pass, 15.4 ms from text to video.">
+  <meta name="keywords" content="video generation, one-step generation, language models, decision tokens, discrete tokens">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>One Pass, One Clip: Can a Language Model Generate Video Faster Than Diffusion?</title>
+
+  <link href="https://fonts.googleapis.com/css?family=Google+Sans|Noto+Sans|Castoro" rel="stylesheet">
+  <link rel="stylesheet" href="./static/css/bulma.min.css">
+  <link rel="stylesheet" href="./static/css/fontawesome.all.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/jpswalsh/academicons@1/css/academicons.min.css">
+  <link rel="stylesheet" href="./static/css/index.css">
+  <link rel="stylesheet" href="./static/css/onepass.css">
+  <link rel="icon" href="./static/images/favicon.svg">
+  <script defer src="./static/js/fontawesome.all.min.js"></script>
+</head>
+<body>
+
+<!-- ============================================================ title -->
+<section class="hero">
+  <div class="hero-body">
+    <div class="container is-max-desktop">
+      <div class="columns is-centered">
+        <div class="column has-text-centered">
+          <h1 class="title is-1 publication-title">One Pass, One Clip</h1>
+          <h2 class="subtitle is-3 publication-subtitle">Can a Language Model Generate Video Faster Than Diffusion?</h2>
+          <div class="is-size-5 publication-authors">
+            <span class="author-block">Mayank Pratap Singh,</span>
+            <span class="author-block">Jaydeepsinh Raijada</span>
+          </div>
+
+          <div class="column has-text-centered">
+            <div class="publication-links">
+              <span class="link-block">
+                <!-- TODO: point this at the arXiv PDF once it is live (the PDF is not stored in this repo) -->
+                <a href="#" class="external-link button is-normal is-rounded is-dark">
+                  <span class="icon"><i class="fas fa-file-pdf"></i></span><span>Paper</span>
+                </a>
+              </span>
+              <!-- TODO: replace # with the arXiv link once it is live -->
+              <span class="link-block">
+                <a href="#" class="external-link button is-normal is-rounded is-dark">
+                  <span class="icon"><i class="ai ai-arxiv"></i></span><span>arXiv</span>
+                </a>
+              </span>
+              <span class="link-block">
+                <a href="https://youtu.be/gTkoIm15M3g" class="external-link button is-normal is-rounded is-dark">
+                  <span class="icon"><i class="fab fa-youtube"></i></span><span>Video</span>
+                </a>
+              </span>
+              <span class="link-block">
+                <a href="#samples" class="external-link button is-normal is-rounded is-dark">
+                  <span class="icon"><i class="fas fa-film"></i></span><span>Samples</span>
+                </a>
+              </span>
+              <span class="link-block">
+                <a href="#bibtex" class="external-link button is-normal is-rounded is-dark">
+                  <span class="icon"><i class="fas fa-quote-right"></i></span><span>BibTeX</span>
+                </a>
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ teaser -->
+<section class="hero teaser">
+  <div class="container is-max-desktop">
+    <div class="hero-body">
+      <div class="clip-grid grid-3">
+        <div class="clip">
+          <video autoplay muted loop playsinline preload="auto"><source src="./static/videos/h336_s00.mp4" type="video/mp4"></video>
+          <p class="clip-cap">&ldquo;A low-angle shot of a golden sunset reflecting on choppy ocean waves.&rdquo;</p>
+        </div>
+        <div class="clip">
+          <video autoplay muted loop playsinline preload="auto"><source src="./static/videos/s019_s02.mp4" type="video/mp4"></video>
+          <p class="clip-cap">&ldquo;Waves crashing against dark rocks with white sea foam.&rdquo;</p>
+        </div>
+        <div class="clip">
+          <video autoplay muted loop playsinline preload="auto"><source src="./static/videos/h242_s00.mp4" type="video/mp4"></video>
+          <p class="clip-cap">&ldquo;A small waterfall cascades over moss-covered rocks from an aerial view.&rdquo;</p>
+        </div>
+        <div class="clip">
+          <video autoplay muted loop playsinline preload="auto"><source src="./static/videos/s007_s10.mp4" type="video/mp4"></video>
+          <p class="clip-cap">&ldquo;Campfire flames flickering in the dark.&rdquo;</p>
+        </div>
+        <div class="clip">
+          <video autoplay muted loop playsinline preload="auto"><source src="./static/videos/h218_s01.mp4" type="video/mp4"></video>
+          <p class="clip-cap">&ldquo;Close-up of vibrant red rose, camera slowly zooms in, set in a blurred green garden.&rdquo;</p>
+        </div>
+        <div class="clip">
+          <video autoplay muted loop playsinline preload="auto"><source src="./static/videos/s030_s14.mp4" type="video/mp4"></video>
+          <p class="clip-cap">&ldquo;Underwater view of sunlight rays in deep blue water.&rdquo;</p>
+        </div>
+      </div>
+      <h2 class="subtitle has-text-centered teaser-line">
+        Every clip above was written by a frozen language model in <b>one forward pass</b>:
+        <span class="accent">15.4&nbsp;ms</span> from text to video.
+      </h2>
+      <p class="has-text-centered small-note">17-frame 128&times;128 clips at 8 fps, shown enlarged and looping.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ key numbers -->
+<section class="section stats-section">
+  <div class="container is-max-desktop">
+    <div class="columns is-centered has-text-centered stats">
+      <div class="column"><p class="stat">15.4 ms</p><p class="stat-label">text to video, one GPU</p></div>
+      <div class="column"><p class="stat">184&times;</p><p class="stat-label">faster than Wan2.1-1.3B, 50 steps</p></div>
+      <div class="column"><p class="stat">1</p><p class="stat-label">forward pass of a frozen LLM</p></div>
+      <div class="column"><p class="stat">256</p><p class="stat-label">discrete codes per clip, written at once</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ abstract -->
+<section class="section">
+  <div class="container is-max-desktop">
+    <div class="columns is-centered has-text-centered">
+      <div class="column is-four-fifths">
+        <h2 class="title is-3">Abstract</h2>
+        <div class="content has-text-justified">
+          <p>Video diffusion models make a clip by running a large denoiser tens of times, and even one-step students still run a full video transformer. A very recent alternative is the System One model: introduced only months ago with TypeSafe AI's Jev, it gives a frozen language model <i>decision tokens</i> that make many choices in a single forward pass of text. We extend this idea from text to video. We add 256 decision tokens and a small head to a frozen Qwen3-1.7B: given a prompt and a shared random state, it writes every discrete code of a 17-frame 128&times;128 clip in one pass, and a 1D tokenizer and a VAE decoder turn the codes into frames. On a single GPU the model goes from text to video in 15.4&nbsp;ms, 184&times; faster than Wan2.1-1.3B with 50 steps and 6.7&times; faster than even one Wan2.1 step at the same size. Trained on only 80k clips, the model does not yet match the realism of diffusion models trained on orders of magnitude more data, but quality already improves without any cost in speed. Since the remaining gap lies in the tokenizer and the training data rather than in one-pass generation, we expect it to close further with more data and compute.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ video -->
+<section class="section" id="video">
+  <div class="container is-max-desktop">
+    <div class="columns is-centered has-text-centered">
+      <div class="column is-four-fifths">
+        <h2 class="title is-3">Video</h2>
+        <div class="publication-video">
+          <iframe src="https://www.youtube.com/embed/gTkoIm15M3g?rel=0"
+                  title="One Pass, One Clip: paper video"
+                  frameborder="0"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  referrerpolicy="strict-origin-when-cross-origin"
+                  allowfullscreen></iframe>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ method -->
+<section class="section">
+  <div class="container is-max-desktop">
+    <h2 class="title is-3 has-text-centered">How it works</h2>
+    <div class="content has-text-justified">
+      <p>
+        The prompt and 256 <i>decision tokens</i> enter a frozen Qwen3-1.7B. Every decision token reads one slot of a
+        shared random state &xi;, so the randomness that a diffusion model spreads over many steps is drawn once, up front.
+        A small head turns each decision token into one code, all 256 codes are sampled at once, and a 1D tokenizer
+        decoder and a VAE decoder turn them into 17 frames.
+      </p>
+    </div>
+    <figure class="figure-block">
+      <img src="./static/images/architecture.png" alt="Architecture: prompt and decision tokens into a frozen LLM, a head, 256 codes, tokenizer decoder, latent, VAE decoder and output frames, with a to-scale timing bar.">
+      <figcaption>One-pass video generation. The bar at the bottom is the measured time of each stage for one clip, drawn to scale.</figcaption>
+    </figure>
+    <div class="content has-text-justified">
+      <p>
+        Training has two phases. A masked-code teacher first learns to fill in hidden codes of real clips. A one-pass
+        student then learns to match the teacher's distribution in a single pass, judged by the frozen teacher and by a
+        critic that tracks the student's own drafts.
+      </p>
+    </div>
+    <figure class="figure-block">
+      <img src="./static/images/training.png" alt="Two-phase training: a masked-code teacher, then a one-pass student by discrete distribution matching.">
+      <figcaption>Two-phase training: (a) masked-code teacher, (b) one-pass student by discrete distribution matching.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ============================================================ speed -->
+<section class="section">
+  <div class="container is-max-desktop">
+    <h2 class="title is-3 has-text-centered">Speed</h2>
+    <div class="columns is-vcentered">
+      <div class="column">
+        <figure class="figure-block"><img src="./static/images/speed.png" alt="Time per clip for every model at 128x128x17.">
+          <figcaption>Time to make one 17-frame 128&times;128 clip, prompt text to pixels, one GPU at batch 1.</figcaption></figure>
+      </div>
+      <div class="column">
+        <figure class="figure-block"><img src="./static/images/clips_per_second.png" alt="Clips per second against pixels per clip.">
+          <figcaption>Clips per second at every clip size; higher is faster.</figcaption></figure>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ samples -->
+<section class="section" id="samples">
+  <div class="container is-max-desktop">
+    <h2 class="title is-3 has-text-centered">One prompt, many clips</h2>
+    <p class="has-text-centered section-lead">Each seed gives a new random state &xi; and a different clip, all from one forward pass.</p>
+    <p class="prompt-line">&ldquo;A golden sunset over a calm ocean with gentle waves.&rdquo;</p>
+    <div class="clip-grid grid-4">
+        <div class="clip">
+          <video autoplay muted loop playsinline preload="auto"><source src="./static/videos/s000_s00.mp4" type="video/mp4"></video>
+          <p class="clip-cap">seed 0</p>
+        </div>
+        <div class="clip">
+          <video autoplay muted loop playsinline preload="auto"><source src="./static/videos/s000_s02.mp4" type="video/mp4"></video>
+          <p class="clip-cap">seed 2</p>
+        </div>
+        <div class="clip">
+          <video autoplay muted loop playsinline preload="auto"><source src="./static/videos/s000_s03.mp4" type="video/mp4"></video>
+          <p class="clip-cap">seed 3</p>
+        </div>
+        <div class="clip">
+          <video autoplay muted loop playsinline preload="auto"><source src="./static/videos/s000_s05.mp4" type="video/mp4"></video>
+          <p class="clip-cap">seed 5</p>
+        </div>
+        <div class="clip">
+          <video autoplay muted loop playsinline preload="auto"><source src="./static/videos/s000_s06.mp4" type="video/mp4"></video>
+          <p class="clip-cap">seed 6</p>
+        </div>
+        <div class="clip">
+          <video autoplay muted loop playsinline preload="auto"><source src="./static/videos/s000_s10.mp4" type="video/mp4"></video>
+          <p class="clip-cap">seed 10</p>
+        </div>
+        <div class="clip">
+          <video autoplay muted loop playsinline preload="auto"><source src="./static/videos/s000_s12.mp4" type="video/mp4"></video>
+          <p class="clip-cap">seed 12</p>
+        </div>
+        <div class="clip">
+          <video autoplay muted loop playsinline preload="auto"><source src="./static/videos/s000_s15.mp4" type="video/mp4"></video>
+          <p class="clip-cap">seed 15</p>
+        </div>
+    </div>
+    <p class="prompt-line">&ldquo;A pink and purple sunset sky over the sea.&rdquo;</p>
+    <div class="clip-grid grid-4">
+        <div class="clip">
+          <video autoplay muted loop playsinline preload="auto"><source src="./static/videos/s015_s02.mp4" type="video/mp4"></video>
+          <p class="clip-cap">seed 2</p>
+        </div>
+        <div class="clip">
+          <video autoplay muted loop playsinline preload="auto"><source src="./static/videos/s015_s03.mp4" type="video/mp4"></video>
+          <p class="clip-cap">seed 3</p>
+        </div>
+        <div class="clip">
+          <video autoplay muted loop playsinline preload="auto"><source src="./static/videos/s015_s04.mp4" type="video/mp4"></video>
+          <p class="clip-cap">seed 4</p>
+        </div>
+        <div class="clip">
+          <video autoplay muted loop playsinline preload="auto"><source src="./static/videos/s015_s07.mp4" type="video/mp4"></video>
+          <p class="clip-cap">seed 7</p>
+        </div>
+        <div class="clip">
+          <video autoplay muted loop playsinline preload="auto"><source src="./static/videos/s015_s08.mp4" type="video/mp4"></video>
+          <p class="clip-cap">seed 8</p>
+        </div>
+        <div class="clip">
+          <video autoplay muted loop playsinline preload="auto"><source src="./static/videos/s015_s09.mp4" type="video/mp4"></video>
+          <p class="clip-cap">seed 9</p>
+        </div>
+        <div class="clip">
+          <video autoplay muted loop playsinline preload="auto"><source src="./static/videos/s015_s12.mp4" type="video/mp4"></video>
+          <p class="clip-cap">seed 12</p>
+        </div>
+        <div class="clip">
+          <video autoplay muted loop playsinline preload="auto"><source src="./static/videos/s015_s15.mp4" type="video/mp4"></video>
+          <p class="clip-cap">seed 15</p>
+        </div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container is-max-desktop">
+    <h2 class="title is-3 has-text-centered">Different prompts, same subject</h2>
+    <p class="has-text-centered section-lead">Ten prompts about a sunset give different scenes, viewpoints and colours.</p>
+    <div class="clip-grid grid-5">
+        <div class="clip">
+          <video autoplay muted loop playsinline preload="auto"><source src="./static/videos/h336_s00.mp4" type="video/mp4"></video>
+          <p class="clip-cap">&ldquo;A low-angle shot of a golden sunset reflecting on choppy ocean waves.&rdquo;</p>
+        </div>
+        <div class="clip">
+          <video autoplay muted loop playsinline preload="auto"><source src="./static/videos/h234_s00.mp4" type="video/mp4"></video>
+          <p class="clip-cap">&ldquo;A sunset over the ocean, camera pans slowly from shore to horizon.&rdquo;</p>
+        </div>
+        <div class="clip">
+          <video autoplay muted loop playsinline preload="auto"><source src="./static/videos/h001_s01.mp4" type="video/mp4"></video>
+          <p class="clip-cap">&ldquo;A golden sunset glides over a calm ocean with a distant island.&rdquo;</p>
+        </div>
+        <div class="clip">
+          <video autoplay muted loop playsinline preload="auto"><source src="./static/videos/s015_s08.mp4" type="video/mp4"></video>
+          <p class="clip-cap">&ldquo;A pink and purple sunset sky over the sea.&rdquo;</p>
+        </div>
+        <div class="clip">
+          <video autoplay muted loop playsinline preload="auto"><source src="./static/videos/s000_s02.mp4" type="video/mp4"></video>
+          <p class="clip-cap">&ldquo;A golden sunset over a calm ocean with gentle waves.&rdquo;</p>
+        </div>
+        <div class="clip">
+          <video autoplay muted loop playsinline preload="auto"><source src="./static/videos/h319_s01.mp4" type="video/mp4"></video>
+          <p class="clip-cap">&ldquo;A serene lake at sunset, calm waters reflecting orange sky, camera pans slowly across green grass and a lone tree on a hill.&rdquo;</p>
+        </div>
+        <div class="clip">
+          <video autoplay muted loop playsinline preload="auto"><source src="./static/videos/h270_s00.mp4" type="video/mp4"></video>
+          <p class="clip-cap">&ldquo;A rugged coastline at sunset, camera pans slowly over rocky outcrops and calm, golden-hued water.&rdquo;</p>
+        </div>
+        <div class="clip">
+          <video autoplay muted loop playsinline preload="auto"><source src="./static/videos/h275_s01.mp4" type="video/mp4"></video>
+          <p class="clip-cap">&ldquo;A serene sunset beach with turquoise waves and dark rocks, camera glides slowly along the shoreline.&rdquo;</p>
+        </div>
+        <div class="clip">
+          <video autoplay muted loop playsinline preload="auto"><source src="./static/videos/h154_s00.mp4" type="video/mp4"></video>
+          <p class="clip-cap">&ldquo;A serene beach sunset with gentle waves and a golden sky.&rdquo;</p>
+        </div>
+        <div class="clip">
+          <video autoplay muted loop playsinline preload="auto"><source src="./static/videos/s029_s01.mp4" type="video/mp4"></video>
+          <p class="clip-cap">&ldquo;A golden wheat field moving in the wind at sunset.&rdquo;</p>
+        </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ bibtex -->
+<section class="section" id="bibtex">
+  <div class="container is-max-desktop content">
+    <h2 class="title">BibTeX</h2>
+    <!-- TODO: add the arXiv number once it is live -->
+    <pre><code>@article{singh2026onepass,
+  title   = {One Pass, One Clip: Can a Language Model Generate Video Faster Than Diffusion?},
+  author  = {Singh, Mayank Pratap and Raijada, Jaydeepsinh},
+  journal = {arXiv preprint},
+  year    = {2026}
+}</code></pre>
+  </div>
+</section>
+
+<footer class="footer">
+  <div class="container">
+    <div class="columns is-centered">
+      <div class="column is-8">
+        <div class="content has-text-centered">
+          <p>
+            This website is licensed under a <a rel="license" href="http://creativecommons.org/licenses/by-sa/4.0/">Creative
+            Commons Attribution-ShareAlike 4.0 International License</a>. It is adapted from the
+            <a href="https://github.com/nerfies/nerfies.github.io">Nerfies</a> project page template.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
